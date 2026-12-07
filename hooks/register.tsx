@@ -11,6 +11,7 @@ import {
   runOf,
   runOfNote,
   settleCall,
+  startTurn,
   toggleRun,
   trackRuns,
 } from './track'
@@ -145,6 +146,14 @@ export const register: Register = on => {
     $.ui.toast(folds ? 'Tool calls folded' : 'Tool calls unfolded')
 
     return {}
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      await startTurn($).catch(() => undefined)
+    }
+
+    return next(e)
   })
 
   on('tool.call', async ($, e, next) => {

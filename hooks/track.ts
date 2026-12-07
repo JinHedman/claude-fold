@@ -90,6 +90,14 @@ export async function trackRuns($: EngineInterface, ownCall?: string) {
   ])
 }
 
+// Claude: a turn can start with no prompt row, as when a background task
+// reports back. Its user row is meta, which session.messages leaves out, so
+// the rows alone would fold the previous turn's last text into the next call.
+export async function startTurn($: EngineInterface) {
+  await trackRuns($)
+  await update($, TRACKER, current => ({ ...current, open: null, notes: [] }))
+}
+
 export async function settleCall(
   $: EngineInterface,
   id: string,

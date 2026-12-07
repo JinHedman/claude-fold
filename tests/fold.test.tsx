@@ -102,6 +102,7 @@ const standInForEngine = (
   on('store.get', () => ({ value: stored }))
   on('store.set', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
+  on('turn.start', (_, e) => e)
   on('tool.call', (_, e) =>
     failing.includes(e.tool_use_id)
       ? { result: {}, isError: true as const }
@@ -313,6 +314,29 @@ test('a note between calls draws nothing, the closing one stays', async ($, on) 
 
   await $.command.run(RUN_FOLD)
   expect(await drawnBy($, noteOf('r1'))).toBe(ENGINE_ROW)
+})
+
+test('a note before a call folds across its results', async ($, on) => {
+  const transcript = standInForEngine(on)
+  await run($, transcript, callsRow('r1', 'a'))
+  await run($, transcript, promptRow('r2', ''))
+  await run($, transcript, noteRow('r3', 'Now the tests.'))
+  await run($, transcript, callsRow('r4', 'b'))
+
+  expect(await drawnBy($, noteOf('r3'))).toBe('')
+  expect(await lineOf($, rowOf('b'))).toBe('2 reads')
+})
+
+test('a turn with no prompt keeps the last text before it', async ($, on) => {
+  const transcript = standInForEngine(on)
+  await run($, transcript, callsRow('r1', 'a'))
+  await run($, transcript, noteRow('r2', 'Fixed.'))
+  await $.turn.start({ text: '', turnId: 't2' })
+  await run($, transcript, callsRow('r3', 'b'))
+
+  expect(await drawnBy($, noteOf('r2'))).toBe(ENGINE_ROW)
+  expect(await lineOf($, rowOf('a'))).toBe('Read  src/a.rs')
+  expect(await lineOf($, rowOf('b'))).toBe('Read  src/b.rs')
 })
 
 test('a summary of working text folds like a note', async ($, on) => {
